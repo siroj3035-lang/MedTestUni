@@ -18,7 +18,11 @@ nav button.on{color:var(--mint);border-bottom-color:var(--ac);background:none}
 svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 nav svg{display:none}
 #thm{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%}
-#usr .btn{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#usr{position:relative}
+#pb{width:40px;height:40px;padding:0;border-radius:50%;background:var(--ac2);border-color:transparent;color:var(--mint)}
+#pm{position:absolute;right:0;top:50px;width:230px;z-index:30;display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+#pm[hidden]{display:none}
+#pm b{word-break:break-word;line-height:1.3}
 .btn{border-radius:999px;display:inline-flex;align-items:center;gap:8px;justify-content:center}
 .btn.pr{background:var(--ac);border-color:var(--ac);color:#fff}
 .card{border:0;background:var(--card);border-radius:var(--r)}
@@ -66,6 +70,7 @@ var P={
  clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 13l2 2 4-4"/>',
  cap:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5"/>',
  heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
  arr:'<path d="M5 12h14M13 6l6 6-6 6"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
  moon:'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>'};
@@ -79,7 +84,9 @@ window.nav=function(){
  var inTests=['modes','quiz','result','answers'].indexOf(view)>=0;
  $('nav').innerHTML=t.map(function(x){var on=view==x[0]||(x[0]=='select'&&inTests);
   return '<button class="'+(on?'on':'')+'" onclick="go(\''+x[0]+'\')">'+I(x[2])+'<span>'+x[1]+'</span></button>'}).join('');
- $('usr').innerHTML=user?'<button class="btn" onclick="logout();go(\'home\')">'+esc(user.name)+' · выйти</button>':'<button class="btn pr" onclick="go(\'auth\')">Войти '+I('arr').replace('class="i"','class="i" style="width:18px;height:18px"')+'</button>'};
+ $('usr').innerHTML=user?'<button class="btn" id="pb" title="Профиль" onclick="pmenu(event)">'+I('user')+'</button><div id="pm" hidden><b>'+esc(user.name)+'</b><button class="btn" onclick="logout();go(\'home\')">Выйти</button></div>':'<button class="btn pr" onclick="go(\'auth\')">Войти '+I('arr').replace('class="i"','class="i" style="width:18px;height:18px"')+'</button>'};
+window.pmenu=function(e){e.stopPropagation();var m=$('pm');m.hidden=!m.hidden};
+document.addEventListener('click',function(e){var m=$('pm');if(m&&!m.hidden&&!m.contains(e.target))m.hidden=true});
 
 window.vHome=function(){
  function tile(c,ic,t,s,to){return '<div class="tile'+c+'" onclick="go(\''+to+'\')">'+I(ic)+'<div><b>'+t+'</b><small>'+s+'</small></div><span class="go">'+I('arr')+'</span></div>'}
