@@ -169,5 +169,59 @@ vHome=function(){
 <div class="h-foot">🩺 МедТест · тесты модуля для студентов-медиков</div>
 </div>`;
 };
+/* ===== Мобильное меню: кнопка-бургер и боковая панель ===== */
+var s2=document.createElement('style');s2.id='menu-css';s2.textContent=`
+.mb{display:none;width:44px;height:44px;border:1px solid var(--bd);background:var(--card);border-radius:12px;cursor:pointer;padding:0;place-items:center;flex-direction:column;justify-content:center;gap:5px}
+.mb i{display:block;width:20px;height:2px;border-radius:2px;background:var(--tx)}
+#h-bd{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s;z-index:49}
+#h-dr{position:fixed;top:0;right:0;bottom:0;width:min(84vw,320px);background:var(--card);border-left:1px solid var(--bd);z-index:50;transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:-18px 0 40px -20px rgba(0,0,0,.5)}
+body.dr-open #h-bd{opacity:1;pointer-events:auto}
+body.dr-open #h-dr{transform:none}
+body.dr-open{overflow:hidden}
+#h-dr .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+#h-dr .dh b{font-size:18px;color:var(--ac)}
+#h-dr .dx{width:40px;height:40px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:10px;font-size:18px;cursor:pointer}
+#h-dr .du{background:var(--ac2);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+#h-dr .du span{display:block;font-size:13px;color:var(--mu)}
+#h-dr .di{display:flex;align-items:center;gap:12px;width:100%;font:inherit;font-size:17px;text-align:left;color:var(--tx);background:transparent;border:1.5px solid transparent;border-radius:12px;padding:14px;cursor:pointer;margin-bottom:4px}
+#h-dr .di.on{background:var(--ac2);border-color:var(--ac);color:var(--ac);font-weight:700}
+#h-dr .di span{width:26px;text-align:center}
+#h-dr .df{margin-top:auto}
+#h-dr .df .btn{width:100%;padding:13px;font-size:16px}
+@media(max-width:760px){
+ header nav,header #usr{display:none}
+ .mb{display:flex}
+}
+@media(prefers-reduced-motion:reduce){#h-bd,#h-dr{transition:none}}
+`;document.head.appendChild(s2);
+
+var hd=document.querySelector('header');
+var mb=document.createElement('button');mb.className='mb';mb.setAttribute('aria-label','Открыть меню');mb.innerHTML='<i></i><i></i><i></i>';
+hd.appendChild(mb);
+var bd=document.createElement('div');bd.id='h-bd';
+var dr=document.createElement('aside');dr.id='h-dr';dr.setAttribute('aria-label','Меню');
+dr.innerHTML='<div class="dh"><b>🩺 МедТест</b><button class="dx" aria-label="Закрыть меню">✕</button></div><div id="h-drb" style="display:flex;flex-direction:column;flex:1"></div>';
+document.body.appendChild(bd);document.body.appendChild(dr);
+
+window.hMenu=function(on){document.body.classList.toggle('dr-open',on);mb.setAttribute('aria-expanded',on?'true':'false')};
+window.hGo=function(v){hMenu(false);go(v)};
+window.hOut=function(){hMenu(false);logout();go('home')};
+mb.onclick=function(){hMenu(true)};
+bd.onclick=function(){hMenu(false)};
+dr.querySelector('.dx').onclick=function(){hMenu(false)};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')hMenu(false)});
+window.addEventListener('resize',function(){if(window.innerWidth>760)hMenu(false)});
+
+function hDr(){
+  var t=[['home','🏠','Главная'],['select','📝','Тесты'],['progress','📊','Мой прогресс']];
+  if(user&&user.is_admin)t.push(['admin','⚙️','Админ']);
+  document.getElementById('h-drb').innerHTML=
+    (user?'<div class="du"><span>Вы вошли как</span><b>'+esc(user.name)+'</b></div>':'')+
+    t.map(function(x){return '<button class="di'+(view==x[0]?' on':'')+'" onclick="hGo(\''+x[0]+'\')"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join('')+
+    '<div class="df">'+(user?'<button class="btn" onclick="hOut()">Выйти</button>':'<button class="btn pr" onclick="hGo(\'auth\')">Войти</button>')+'</div>';
+}
+var _nav=nav;nav=function(){_nav();hDr()};
+nav();
+
 if(typeof view!=='undefined'&&view==='home')render();
 })();
