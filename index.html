@@ -58,6 +58,12 @@ select,textarea{font:inherit;width:100%;padding:10px;border:1.5px solid var(--bd
 label{display:block;font-size:14px;color:var(--mu)}
 pre{white-space:pre-wrap;font-size:13px;background:var(--bg);padding:10px;border-radius:8px;margin:8px 0 0}
 .ok{color:var(--ok)}
+.opt:disabled{opacity:1;cursor:default;color:var(--tx)}
+.qwrap .card .opt.right{background:var(--okb);border-color:var(--ok)}
+.qwrap .card .opt.wrongc{background:var(--erb);border-color:var(--er)}
+.qn.ok{background:var(--okb);border-color:var(--ok);color:var(--ok)}
+.qn.bad{background:var(--erb);border-color:var(--er);color:var(--er)}
+.qn.cur.ok,.qn.cur.bad{outline:2px solid var(--tx);outline-offset:2px}
 </style></head><body>
 <header><div class="logo" onclick="go('home')">🩺 МедТест</div><nav id="nav"></nav><span id="usr"></span></header>
 <main id="app"></main>
@@ -138,7 +144,7 @@ var MODES=[['test','📝 Тестовые вопросы','Без лимита �
 function vModes(){var t=topic();
  if(!t.id){$('app').innerHTML='<p class="mu">Загрузка…</p>';return loadTopics(function(){if(!topic().id){delete sel.topic;sv('mt_sel',sel);return go('select')}vModes()})}
  var cnt={test:t.tests,case:t.cases,control:t.tests+t.cases};
- $('app').innerHTML='<div class="crumbs"><span onclick="reset(\'topic\')">← '+esc(sel.subj)+' · '+esc(t.name)+'</span></div><h2>Режим тестирования</h2>'+
+ $('app').innerHTML='<div class="crumbs"><span onclick="reset(\'topic\')">← '+esc(sel.subj)+' · '+esc(t.name)+'</span></div><h2>Режим тестирования</h2>'+instToggle()+
  MODES.map(function(m){var n=cnt[m[0]];return '<button class="opt" style="margin-bottom:10px;'+(n?'':'opacity:.5')+'" '+(n?'':'disabled')+' onclick="start(\''+m[0]+'\')"><b>'+m[1]+'</b><small>'+m[2]+' · вопросов: '+n+'</small></button>'}).join('')+
  (cnt.control?'<button class="opt" style="margin-bottom:10px" onclick="openAns()"><b>📖 Ответы</b><small>Список вопросов с правильными ответами · вопросов: '+cnt.control+'</small></button>':'<div class="empty">Для выбранного языка вопросов пока нет</div>')}
 
@@ -147,24 +153,28 @@ function mixQ(x){var p=x.options.map(function(_,i){return i});
  if(!x.options.some(function(o){return NOSHUF.test(o)}))for(var i=p.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=p[i];p[i]=p[j];p[j]=t}
  return{id:x.id,c:x.case,q:x.text,o:p.map(function(i){return x.options[i]}),p:p}}
 async function start(m){if(pendingQ()&&!confirm('У вас есть незавершённый тест. Начать новый? Прежний будет удалён.'))return;try{var r=await rpc('api_questions',{p_token:token,p_topic:+sel.topic,p_mode:m,p_lang:sel.lang});if(!r.length)return;
- Q={m:m,qs:r.map(mixQ),i:0,tn:topic().name,ans:[],fl:[],t0:Date.now(),act:0,seg:Date.now(),lim:m=='control'?1500:0};
+ Q={m:m,qs:r.map(mixQ),i:0,tn:topic().name,inst:INST,lk:[],co:[],ans:[],fl:[],t0:Date.now(),act:0,seg:Date.now(),lim:m=='control'?1500:0};
  clearInterval(tmr);view='quiz';render();tmr=setInterval(tick,500)}catch(e){alert(e.message)}}
 function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function tick(){if(!Q||Q.done)return;var e=elQ(),el=$('tm');if((Q.sv=(Q.sv||0)+1)%10==0)saveQ();if(!el)return;
  if(Q.lim){var r=Q.lim-e;el.textContent='Осталось '+fmt(r);el.className='timer'+(r<180?' low':'');if(r<=0)finish()}else el.textContent='Время '+fmt(e)}
-function vQuiz(){saveQ();var q=Q.qs[Q.i],n=Q.qs.length,a=Q.ans[Q.i],fl=!!Q.fl[Q.i],aN=Q.ans.filter(function(x){return x!=null}).length,fN=Q.fl.filter(Boolean).length;
- var nv='<div class="card qnav"><div class="row"><b>Вопросы</b><span class="mu">'+aN+' из '+n+'</span></div><div class="qg">'+Q.qs.map(function(x,i){return '<button class="qn'+(i==Q.i?' cur':'')+(Q.ans[i]!=null?' dn':'')+(Q.fl[i]?' fg':'')+'" onclick="goQ('+i+')">'+(i+1)+'</button>'}).join('')+'</div>'+
+function vQuiz(){saveQ();var q=Q.qs[Q.i],n=Q.qs.length,a=Q.ans[Q.i],fl=!!Q.fl[Q.i],aN=Q.ans.filter(function(x){return x!=null}).length,fN=Q.fl.filter(Boolean).length,lk=!!(Q.inst&&Q.lk&&Q.lk[Q.i]),co=Q.co&&Q.co[Q.i]!=null?Q.co[Q.i]:null,rv=lk&&co!=null;if(lk&&!rv)chk(Q.i);
+ var nv='<div class="card qnav"><div class="row"><b>Вопросы</b><span class="mu">'+aN+' из '+n+'</span></div><div class="qg">'+Q.qs.map(function(x,i){return '<button class="qn'+(i==Q.i?' cur':'')+qcls(i)+(Q.fl[i]?' fg':'')+'" onclick="goQ('+i+')">'+(i+1)+'</button>'}).join('')+'</div>'+
  '<div class="lg"><span><i class="qn dn"></i>есть ответ</span><span><i class="qn fg"></i>флажок</span><span><i class="qn"></i>нет ответа</span></div>'+
  (fN?'<button class="btn" style="width:100%;margin-top:12px" onclick="nextFlag()">⚑ К отмеченным ('+fN+')</button>':'')+
  '<button class="btn" style="width:100%;margin-top:8px" onclick="tryFinish()">Завершить тест</button></div>';
  $('app').innerHTML='<div class="row"><b>Вопрос '+(Q.i+1)+' из '+n+'</b><span class="timer" id="tm"></span></div><div class="bar"><div style="width:'+(aN/n*100)+'%"></div></div><div class="qwrap"><div class="card">'+
  (q.c?'<div class="case">'+esc(q.c)+'</div>':'')+'<h2>'+esc(q.q)+'</h2>'+
- q.o.map(function(o,i){return '<button class="opt'+(a===i?' sel':'')+'" style="margin-bottom:8px" onclick="pickA('+i+')">'+'ABCDEF'[i]+'. '+esc(o)+'</button>'}).join('')+
+ q.o.map(function(o,i){return '<button class="opt'+(rv?(i==co?' right':(i==a?' wrongc':'')):(a===i?' sel':''))+'" style="margin-bottom:8px"'+(lk?' disabled':'')+' onclick="pickA('+i+')">'+'ABCDEF'[i]+'. '+esc(o)+(rv&&i==co?' ✔':'')+(rv&&i==a&&a!=co?' ✖':'')+'</button>'}).join('')+(rv?(a==co?'<div class="ok" style="margin:2px 0 8px;font-weight:600">✔ Верно</div>':'<div style="margin:2px 0 8px;font-weight:600;color:var(--er)">✖ Неверно. Правильный ответ: '+'ABCDEF'[co]+'</div>'):'')+
  '<div class="row" style="margin-top:8px"><button class="btn" '+(Q.i==0?'disabled':'')+' onclick="goQ(Q.i-1)">← Назад</button>'+
  '<button class="btn" style="'+(fl?'background:var(--wab);border-color:var(--wa);color:var(--wa);font-weight:600':'')+'" onclick="flagQ()">⚑ '+(fl?'Снять флажок':'Не уверен')+'</button>'+
  '<button class="btn pr" onclick="nextQ()">'+(Q.i==n-1?'Завершить':'Далее →')+'</button></div></div>'+nv+'</div>';tick()}
 function goQ(i){if(i<0||i>=Q.qs.length)return;Q.i=i;vQuiz();window.scrollTo(0,0)}
-function pickA(i){Q.ans[Q.i]=i;vQuiz()}
+function qcls(i){if(Q.inst&&Q.co&&Q.co[i]!=null&&Q.ans[i]!=null)return Q.ans[i]==Q.co[i]?' ok':' bad';return Q.ans[i]!=null?' dn':''}
+function chk(idx){var q=Q.qs[idx];Q.pd=Q.pd||{};if(Q.pd[idx])return;Q.pd[idx]=1;
+ rpc('api_check',{p_token:token,p_question:q.id}).then(function(r){Q.co=Q.co||[];Q.co[idx]=q.p.indexOf(r.correct);delete Q.pd[idx];if(view=='quiz'&&!Q.done)vQuiz()})
+ .catch(function(e){delete Q.pd[idx];if(Q.lk)Q.lk[idx]=false;Q.ans[idx]=null;alert(e.message);if(view=='quiz'&&!Q.done)vQuiz()})}
+function pickA(i){if(Q.inst){Q.lk=Q.lk||[];if(Q.lk[Q.i])return;Q.lk[Q.i]=true}Q.ans[Q.i]=i;vQuiz()}
 function flagQ(){Q.fl[Q.i]=!Q.fl[Q.i];vQuiz()}
 function nextFlag(){var n=Q.qs.length;for(var k=1;k<=n;k++){var j=(Q.i+k)%n;if(Q.fl[j])return goQ(j)}}
 function nextQ(){if(Q.i<Q.qs.length-1)goQ(Q.i+1);else tryFinish()}
@@ -173,12 +183,24 @@ function tryFinish(){var u=0,f=0;Q.qs.forEach(function(x,i){if(Q.ans[i]==null)u+
 async function finish(){if(!Q||Q.done)return;clearInterval(tmr);Q.done=true;Q.el=Math.min(elQ(),Q.lim||1e9);
  $('app').innerHTML='<p class="mu">Проверяем ответы…</p>';
  try{var r=await rpc('api_submit',{p_token:token,p_topic:+sel.topic,p_mode:Q.m,p_lang:sel.lang,p_seconds:Math.round(Q.el),p_answers:Q.qs.map(function(q,i){return{questionId:q.id,chosen:Q.ans[i]==null?null:q.p[Q.ans[i]]}})});
-  Q.ok=r.correct;Q.pct=r.pct;Q.wrong=r.wrong.map(function(w){return{q:{c:w.case,q:w.text,o:w.options,a:w.correct},u:w.chosen}});ST=null;clearQ();view='result';render()}
+  Q.ok=r.correct;Q.pct=r.pct;var wm={};r.wrong.forEach(function(w){wm[w.id]=w});Q.wrong=r.wrong;
+  Q.bad=Q.qs.map(function(q){return!!wm[q.id]});Q.rc=Q.qs.map(function(q,i){var w=wm[q.id];return w?q.p.indexOf(w.correct):Q.ans[i]});
+  var fb=Q.bad.indexOf(true);Q.i=fb<0?0:fb;ST=null;clearQ();view='result';render();window.scrollTo(0,0)}
  catch(e){$('app').innerHTML='<div class="card"><h2>Не удалось сохранить результат</h2><p class="mu">'+esc(e.message)+'</p><button class="btn pr" onclick="Q.done=false;finish()">Повторить отправку</button></div>'}}
-function vResult(){var n=Q.qs.length,c=Q.pct>=80?'b-ok':Q.pct>=60?'b-wa':'b-er',tx=Q.pct>=80?'Хорошо усвоено':Q.pct>=60?'Стоит повторить':'Нужно повторить тему';
+function rvGo(i){if(i<0||i>=Q.qs.length)return;Q.i=i;vResult();window.scrollTo(0,0)}
+function rvNext(){var n=Q.qs.length;for(var k=1;k<=n;k++){var j=(Q.i+k)%n;if(Q.bad[j])return rvGo(j)}}
+function vResult(){var n=Q.qs.length,c=Q.pct>=80?'b-ok':Q.pct>=60?'b-wa':'b-er',tx=Q.pct>=80?'Хорошо усвоено':Q.pct>=60?'Стоит повторить':'Нужно повторить тему',
+ q=Q.qs[Q.i],a=Q.ans[Q.i],co=Q.rc[Q.i],bad=Q.bad[Q.i],nb=Q.wrong.length;
+ var nv='<div class="card qnav"><div class="row"><b>Вопросы</b><span class="mu">верно '+Q.ok+' из '+n+'</span></div><div class="qg">'+Q.qs.map(function(x,i){return '<button class="qn'+(i==Q.i?' cur':'')+(Q.bad[i]?' bad':' ok')+(Q.fl[i]?' fg':'')+'" onclick="rvGo('+i+')">'+(i+1)+'</button>'}).join('')+'</div>'+
+  '<div class="lg"><span><i class="qn ok"></i>верно</span><span><i class="qn bad"></i>ошибка</span><span><i class="qn fg"></i>флажок</span></div>'+
+  (nb?'<button class="btn" style="width:100%;margin-top:12px" onclick="rvNext()">К ошибкам ('+nb+') →</button>':'<div class="mu" style="margin-top:12px">🎉 Ошибок нет!</div>')+'</div>';
+ var card='<div class="card"><div class="mu" style="margin-bottom:8px">Вопрос '+(Q.i+1)+' из '+n+'</div>'+(q.c?'<div class="case">'+esc(q.c)+'</div>':'')+'<h2>'+esc(q.q)+'</h2>'+
+  q.o.map(function(o,i){var cl=i==co?' right':(bad&&i==a?' wrongc':'');return '<div class="opt'+cl+'" style="margin-bottom:8px;pointer-events:none">'+'ABCDEF'[i]+'. '+esc(o)+(i==co?' ✔':'')+(bad&&i==a?' ✖':'')+'</div>'}).join('')+
+  (a==null?'<div class="mu" style="margin:2px 0 8px">Вы не ответили на этот вопрос</div>':bad?'<div style="margin:2px 0 8px;font-weight:600;color:var(--er)">✖ Ваш ответ неверный</div>':'<div class="ok" style="margin:2px 0 8px;font-weight:600">✔ Ваш ответ верный</div>')+
+  '<div class="row" style="margin-top:8px"><button class="btn" '+(Q.i==0?'disabled':'')+' onclick="rvGo(Q.i-1)">← Назад</button><button class="btn" '+(Q.i==n-1?'disabled':'')+' onclick="rvGo(Q.i+1)">Далее →</button></div></div>';
  $('app').innerHTML='<div class="card"><div class="row"><div><div class="big">'+Q.pct+'%</div><p class="mu" style="margin:6px 0 0">Правильных ответов: <b>'+Q.ok+'</b> из '+n+' · Время: <b>'+fmt(Q.el)+'</b></p></div><span class="badge '+c+'">'+tx+'</span></div></div>'+
- (Q.wrong.length?'<h2>Ошибки ('+Q.wrong.length+')</h2>'+Q.wrong.map(function(w){return '<div class="wr">'+(w.q.c?'<div class="mu" style="margin-bottom:4px">'+esc(w.q.c)+'</div>':'')+'<b>'+esc(w.q.q)+'</b><div>Ваш ответ: '+(w.u==null?'<i>нет ответа</i>':esc(w.q.o[w.u]))+'</div><div class="ok">Правильно: '+esc(w.q.o[w.q.a])+'</div></div>'}).join(''):'<div class="card"><b>🎉 Ошибок нет!</b></div>')+
- '<div class="row" style="margin-top:12px"><button class="btn" onclick="go(\'modes\')">Другой режим</button><button class="btn pr" onclick="start(Q.m)">Пройти ещё раз</button></div>'}
+  '<h2 style="margin:6px 0 12px">Разбор теста</h2><div class="qwrap">'+card+nv+'</div>'+
+  '<div class="row" style="margin-top:12px"><button class="btn" onclick="go(\'modes\')">Другой режим</button><button class="btn pr" onclick="start(Q.m)">Пройти ещё раз</button></div>'}
 
 
 var ML={test:'Тесты',case:'Ситуационные',control:'Контроль'};
@@ -200,15 +222,19 @@ function vProgress(){if(!user)return go('auth');
  if(L)h+=L.length?'<p class="mu" style="font-size:14px">'+(pTab=='errors'?'Темы отсортированы по доле неверных ответов: сверху те, что стоит повторить.':pTab=='great'?'Последний результат 85% и выше.':'Сначала недавно решённые.')+'</p>'+L.map(prow).join(''):'<div class="empty">'+(pTab=='great'?'Пока нет тем с результатом 85% и выше':pTab=='errors'?'Ошибок пока нет':'Вы ещё не решали темы этого предмета')+'</div>';
  else h+=N.length?N.map(function(t){return '<div class="card row"><b>'+esc(t.name)+'</b><span class="badge b-no">Не начата</span></div>'}).join(''):'<div class="empty">'+(ts.length?'Вы начали все темы':'Темы по этому предмету скоро появятся')+'</div>';
  $('app').innerHTML=h}
+/* ===== Настройка: показывать правильный ответ сразу ===== */
+var INST=ld('mt_instant',false);
+function setInst(v){INST=!!v;sv('mt_instant',INST)}
+function instToggle(){return '<label class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer;color:var(--tx);font-size:16px"><input type="checkbox" style="width:auto;flex:none"'+(INST?' checked':'')+' onchange="setInst(this.checked)"><span><b>Показывать правильный ответ сразу</b><br><small class="mu">После выбора варианта ответ фиксируется, а правильный подсвечивается. Если выключено, результат виден после завершения теста.</small></span></label>'}
 /* ===== Сохранение незавершённого теста ===== */
 function elQ(){return Q.lim?(Date.now()-Q.t0)/1000:(Q.act||0)+(Date.now()-(Q.seg||Date.now()))/1000}
-function saveQ(){if(!Q||Q.done||!user||view!='quiz')return;sv('mt_quiz',{u:user.id,subj:sel.subj,topic:sel.topic,lang:sel.lang,tname:Q.tn,m:Q.m,qs:Q.qs,i:Q.i,ans:Q.ans,fl:Q.fl,t0:Q.t0,act:elQ(),lim:Q.lim,live:true,saved:Date.now()})}
+function saveQ(){if(!Q||Q.done||!user||view!='quiz')return;sv('mt_quiz',{u:user.id,subj:sel.subj,topic:sel.topic,lang:sel.lang,tname:Q.tn,m:Q.m,qs:Q.qs,i:Q.i,inst:Q.inst,lk:Q.lk,co:Q.co,ans:Q.ans,fl:Q.fl,t0:Q.t0,act:elQ(),lim:Q.lim,live:true,saved:Date.now()})}
 function clearQ(){try{localStorage.removeItem('mt_quiz')}catch(e){}}
 function pendingQ(){var s=ld('mt_quiz',null);if(!s||!user||s.u!=user.id||!s.qs||!s.qs.length)return null;if(Date.now()-(s.saved||0)>2*864e5){clearQ();return null}return s}
 function showResume(){if(view=='quiz'||view=='auth'||view=='result'||!user||$('app').querySelector('.resume'))return;var s=pendingQ();if(!s)return;var n=(s.ans||[]).filter(function(x){return x!=null}).length;
  $('app').insertAdjacentHTML('afterbegin','<div class="card resume" style="border-left:4px solid var(--wa)"><div class="row"><div><b>Незавершённый тест</b><br><span class="mu" style="font-size:14px">'+esc(s.subj||'')+' · '+esc(s.tname||'')+' · '+ML[s.m]+' · отвечено '+n+' из '+s.qs.length+(s.lim?' · лимит времени идёт':'')+'</span></div><div><button class="btn pr" onclick="resumeQ()">Продолжить</button> <button class="btn" onclick="dropQ()">Отменить</button></div></div></div>')}
 function resumeQ(){var s=pendingQ();if(!s)return;sel.subj=s.subj;sel.topic=s.topic;sel.lang=s.lang;sv('mt_sel',sel);
- Q={m:s.m,qs:s.qs,tn:s.tname,i:Math.min(s.i||0,s.qs.length-1),ans:s.ans||[],fl:s.fl||[],t0:s.t0,act:s.act||0,seg:Date.now(),lim:s.lim};
+ Q={m:s.m,qs:s.qs,tn:s.tname,inst:s.inst,lk:s.lk||[],co:s.co||[],i:Math.min(s.i||0,s.qs.length-1),ans:s.ans||[],fl:s.fl||[],t0:s.t0,act:s.act||0,seg:Date.now(),lim:s.lim};
  clearInterval(tmr);view='quiz';render();tmr=setInterval(tick,500);window.scrollTo(0,0)}
 function dropQ(){if(!confirm('Отменить незавершённый тест? Ответы не сохранятся.'))return;clearQ();render()}
 window.addEventListener('pagehide',saveQ);
@@ -324,5 +350,5 @@ function adminDelQ(id){if(!confirm('Удалить вопрос?'))return;rpc('a
 function adminDelT(id){if(!confirm('Удалить тему вместе со всеми вопросами и результатами студентов по ней?'))return;rpc('api_admin_delete_topic',{p_token:token,p_id:id}).then(function(){AD.open=null;AD.list=null;vAdmin()}).catch(fail)}
 (function(){var ps=pendingQ();if(ps&&ps.live)resumeQ();else render()})();
 if(token&&sb)rpc('api_me',{p_token:token}).then(function(r){user=r;sv('mt_user',user);nav()}).catch(function(){nav()});
-</script><script src="home.js"></script>
+</script><script src="ui.js"></script>
 </body></html>
