@@ -350,5 +350,5 @@ function adminDelQ(id){if(!confirm('Удалить вопрос?'))return;rpc('a
 function adminDelT(id){if(!confirm('Удалить тему вместе со всеми вопросами и результатами студентов по ней?'))return;rpc('api_admin_delete_topic',{p_token:token,p_id:id}).then(function(){AD.open=null;AD.list=null;vAdmin()}).catch(fail)}
 (function(){var ps=pendingQ();if(ps&&ps.live)resumeQ();else render()})();
 if(token&&sb)rpc('api_me',{p_token:token}).then(function(r){user=r;sv('mt_user',user);nav()}).catch(function(){nav()});
-</script><script src="ui.js"></script>
+</script><script src="home.js"></script>
 </body></html>
