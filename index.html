@@ -64,6 +64,13 @@ pre{white-space:pre-wrap;font-size:13px;background:var(--bg);padding:10px;border
 .qn.ok{background:var(--okb);border-color:var(--ok);color:var(--ok)}
 .qn.bad{background:var(--erb);border-color:var(--er);color:var(--er)}
 .qn.cur.ok,.qn.cur.bad{outline:2px solid var(--tx);outline-offset:2px}
+.fcard{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:28px 20px;background:var(--card);border:1.5px solid var(--bd);border-radius:20px;cursor:pointer;margin-top:14px;user-select:none;animation:pop .18s ease}
+.fcard.back{background:var(--ac2);border-color:var(--ac)}
+.fcard .fl{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
+.fcard .fq{font-size:20px;font-weight:700}
+.fcard.back .fq{font-size:15px;font-weight:500;color:var(--mu)}
+.fcard .fa{font-size:22px;font-weight:700;color:var(--ok)}
+@keyframes pop{from{transform:scale(.97);opacity:.6}to{transform:none;opacity:1}}
 </style></head><body>
 <header><div class="logo" onclick="go('home')">🩺 МедТест</div><nav id="nav"></nav><span id="usr"></span></header>
 <main id="app"></main>
@@ -94,7 +101,7 @@ function nav(){var t=[['home','Главная'],['select','Тесты'],['progre
  $('nav').innerHTML=t.map(function(x){return '<button class="'+(view==x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');
  $('usr').innerHTML=user?'<button class="btn" onclick="logout();go(\'home\')">'+esc(user.name)+' · выйти</button>':'<button class="btn pr" onclick="go(\'auth\')">Войти</button>'}
 function logout(){if(token&&sb)sb.rpc('api_logout',{p_token:token}).then(function(){},function(){});token=null;user=null;pSubj=null;ST=null;sv('mt_token',null);sv('mt_user',null)}
-function render(){nav();if(!sb){$('app').innerHTML='<div class="card"><h2>Сайт ещё не подключён к базе данных</h2><p class="mu">Откройте файл <b>config.js</b> и вставьте Project URL и publishable key из Supabase (подробности в README).</p></div>';return}var f={home:vHome,auth:vAuth,select:vSelect,modes:vModes,quiz:vQuiz,result:vResult,progress:vProgress,admin:vAdmin,answers:vAnswers};f[view]();showResume()}
+function render(){nav();if(!sb){$('app').innerHTML='<div class="card"><h2>Сайт ещё не подключён к базе данных</h2><p class="mu">Откройте файл <b>config.js</b> и вставьте Project URL и publishable key из Supabase (подробности в README).</p></div>';return}var f={home:vHome,auth:vAuth,select:vSelect,modes:vModes,quiz:vQuiz,result:vResult,progress:vProgress,admin:vAdmin,answers:vAnswers,cards:vCards};f[view]();showResume()}
 
 function vHome(){$('app').innerHTML='<h1>Готовься к модулю без хаоса</h1><p class="mu">Тесты по темам, время решения, разбор ошибок и список тем, которые стоит повторить.</p>'+
  '<div class="grid" style="margin:16px 0"><div class="card"><b>1. Выбери тему</b><br><span class="mu">Факультет → курс → язык → предмет → тема</span></div><div class="card"><b>2. Выбери режим</b><br><span class="mu">Тесты, ситуационные или контроль на 25 минут</span></div><div class="card"><b>3. Смотри прогресс</b><br><span class="mu">Какие темы повторить, а какие уже усвоены</span></div></div>'+
@@ -146,7 +153,7 @@ function vModes(){var t=topic();
  var cnt={test:t.tests,case:t.cases,control:t.tests+t.cases};
  $('app').innerHTML='<div class="crumbs"><span onclick="reset(\'topic\')">← '+esc(sel.subj)+' · '+esc(t.name)+'</span></div><h2>Режим тестирования</h2>'+instToggle()+
  MODES.map(function(m){var n=cnt[m[0]];return '<button class="opt" style="margin-bottom:10px;'+(n?'':'opacity:.5')+'" '+(n?'':'disabled')+' onclick="start(\''+m[0]+'\')"><b>'+m[1]+'</b><small>'+m[2]+' · вопросов: '+n+'</small></button>'}).join('')+
- (cnt.control?'<button class="opt" style="margin-bottom:10px" onclick="openAns()"><b>📖 Ответы</b><small>Список вопросов с правильными ответами · вопросов: '+cnt.control+'</small></button>':'<div class="empty">Для выбранного языка вопросов пока нет</div>')}
+ (cnt.control?'<button class="opt" style="margin-bottom:10px" onclick="openAns()"><b>📖 Ответы</b><small>Список вопросов с правильными ответами · вопросов: '+cnt.control+'</small></button><button class="opt" style="margin-bottom:10px" onclick="openCards()"><b>🃏 Карточки</b><small>Запоминание: вопрос → правильный ответ, отметки «Знаю / Повторить» · карточек: '+cnt.control+'</small></button>':'<div class="empty">Для выбранного языка вопросов пока нет</div>')}
 
 var NOSHUF=/(вс[её]|все)\s+(из\s+)?(выше)?перечисленн|вышеперечисленн|вс[её]\s+(ответы|варианты|верн)|верны\s+все|верно\s+все|ничего\s+из|нет\s+правильн|(^|[^а-яё])оба([^а-яё]|$)/i;
 function mixQ(x){var p=x.options.map(function(_,i){return i});
@@ -239,6 +246,37 @@ function resumeQ(){var s=pendingQ();if(!s)return;sel.subj=s.subj;sel.topic=s.top
 function dropQ(){if(!confirm('Отменить незавершённый тест? Ответы не сохранятся.'))return;clearQ();render()}
 window.addEventListener('pagehide',saveQ);
 document.addEventListener('visibilitychange',function(){if(document.hidden)saveQ()});
+/* ===== Карточки ===== */
+var CD=null;
+function openCards(){rpc('api_cards',{p_token:token,p_topic:+sel.topic,p_lang:sel.lang}).then(function(r){CD={all:r,stage:'setup',shuf:ld('mt_cshuf',true),deck:[],i:0,flip:false,marks:{}};view='cards';render();window.scrollTo(0,0)}).catch(function(e){alert(e.message)})}
+function cst(){var k=0,r=0;CD.all.forEach(function(c){if(c.status=='known')k++;else if(c.status=='review')r++});return{k:k,r:r,n:CD.all.length-k-r}}
+function deckBtn(k,t,n){return '<button class="opt" style="margin-bottom:10px;'+(n?'':'opacity:.5')+'" '+(n?'':'disabled')+' onclick="cStart(\''+k+'\')"><b>'+t+'</b><small>карточек: '+n+'</small></button>'}
+function vCards(){if(!CD)return go('modes');
+ if(CD.stage=='study')return cStudy();if(CD.stage=='done')return cDone();
+ var t=topic(),s=cst(),N=CD.all.length;
+ $('app').innerHTML='<div class="crumbs"><span onclick="go(\'modes\')">← К режимам · '+esc(t.name)+'</span></div><h2>Карточки</h2><p class="mu">Спереди вопрос, сзади правильный ответ. Отмечайте «Знаю» или «Повторить», прогресс сохраняется.</p>'+
+ '<div class="stat"><div><b>'+s.k+'</b>знаю</div><div><b>'+s.r+'</b>повторить</div><div><b>'+s.n+'</b>новые</div></div>'+
+ '<label style="display:flex;gap:8px;align-items:center;margin:14px 0;color:var(--tx);font-size:16px"><input type="checkbox" style="width:auto"'+(CD.shuf?' checked':'')+' onchange="CD.shuf=this.checked;sv(\'mt_cshuf\',CD.shuf)"> Перемешивать карточки</label>'+
+ deckBtn('todo','Учить: новые и «Повторить»',s.r+s.n)+deckBtn('review','Только «Повторить»',s.r)+deckBtn('all','Все карточки',N)+
+ '<div style="margin-top:6px"><button class="btn" onclick="cReset()" '+(s.k+s.r?'':'disabled')+'>Сбросить прогресс по карточкам</button></div>'}
+function cStart(k){var d=CD.all.filter(function(c){return k=='all'||(k=='review'?c.status=='review':c.status!='known')});
+ if(!d.length)return;d=d.slice();if(CD.shuf)for(var i=d.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=d[i];d[i]=d[j];d[j]=t}
+ CD.deck=d;CD.i=0;CD.flip=false;CD.marks={};CD.stage='study';vCards();window.scrollTo(0,0)}
+function cStudy(){var d=CD.deck,n=d.length,c=d[CD.i],fl=CD.flip;
+ $('app').innerHTML='<div class="crumbs"><span onclick="CD.stage=\'setup\';vCards()">← К карточкам</span></div><div class="row"><b>Карточка '+(CD.i+1)+' из '+n+'</b><span class="mu">'+(c.status=='known'?'сейчас: знаю':c.status=='review'?'сейчас: повторить':'новая')+'</span></div><div class="bar"><div style="width:'+(CD.i/n*100)+'%"></div></div>'+
+ '<div class="fcard'+(fl?' back':'')+'" onclick="cFlip()">'+(fl?'<div class="fl">Ответ</div><div class="fq">'+esc(c.text)+'</div><div class="fa">'+esc(c.answer)+'</div>':'<div class="fl">'+(c.type=='case'?'Ситуационный вопрос':'Вопрос')+'</div>'+(c.case?'<div class="case" style="text-align:left;width:100%">'+esc(c.case)+'</div>':'')+'<div class="fq">'+esc(c.text)+'</div><div class="mu" style="font-size:14px">Нажмите, чтобы увидеть ответ</div>')+'</div>'+
+ (fl?'<div class="row" style="margin-top:12px;flex-wrap:nowrap"><button class="btn" style="flex:1" onclick="cMark(\'review\')">↻ Повторить</button><button class="btn pr" style="flex:1" onclick="cMark(\'known\')">✔ Знаю</button></div>':'<div style="margin-top:12px"><button class="btn pr" style="width:100%" onclick="cFlip()">Показать ответ</button></div>')+
+ '<div class="row" style="margin-top:12px"><button class="btn" '+(CD.i==0?'disabled':'')+' onclick="cGo(-1)">← Назад</button><button class="btn" onclick="cGo(1)">Пропустить →</button></div>'}
+function cFlip(){CD.flip=!CD.flip;vCards()}
+function cGo(d){var j=CD.i+d;if(j<0)return;CD.flip=false;if(j>=CD.deck.length)CD.stage='done';else CD.i=j;vCards();window.scrollTo(0,0)}
+function cMark(st){var c=CD.deck[CD.i];c.status=st;CD.marks[c.id]=st;
+ rpc('api_card_mark',{p_token:token,p_question:c.id,p_status:st}).catch(function(e){alert('Не удалось сохранить отметку: '+e.message)});cGo(1)}
+function cDone(){var kn=0,rv=0;for(var k in CD.marks){if(CD.marks[k]=='known')kn++;else rv++}var sk=CD.deck.length-kn-rv;
+ $('app').innerHTML='<div class="card"><h2>Готово! 🎉</h2><div class="stat"><div><b>'+kn+'</b>знаю</div><div><b>'+rv+'</b>повторить</div>'+(sk?'<div><b>'+sk+'</b>пропущено</div>':'')+'</div></div>'+
+ (rv?'<button class="opt" style="margin-bottom:10px" onclick="cRepeat()"><b>↻ Повторить непонятные ещё раз</b><small>карточек: '+rv+'</small></button>':'')+
+ '<div class="row" style="margin-top:6px"><button class="btn" onclick="go(\'modes\')">К режимам</button><button class="btn pr" onclick="CD.stage=\'setup\';vCards()">К карточкам</button></div>'}
+function cRepeat(){var d=CD.deck.filter(function(c){return CD.marks[c.id]=='review'});if(!d.length)return;CD.deck=d;CD.i=0;CD.flip=false;CD.marks={};CD.stage='study';vCards();window.scrollTo(0,0)}
+function cReset(){if(!confirm('Сбросить прогресс по карточкам этой темы?'))return;rpc('api_cards_reset',{p_token:token,p_topic:+sel.topic,p_lang:sel.lang}).then(function(){CD.all.forEach(function(c){c.status=null});vCards()}).catch(function(e){alert(e.message)})}
 /* ===== Вкладка «Ответы» ===== */
 var AN=null;
 function openAns(){rpc('api_answers',{p_token:token,p_topic:+sel.topic,p_lang:sel.lang}).then(function(r){AN={qs:r,tab:'all',full:false};view='answers';render();window.scrollTo(0,0)}).catch(function(e){alert(e.message)})}
