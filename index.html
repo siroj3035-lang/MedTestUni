@@ -96,12 +96,12 @@ function nat(a,b){return String(a.name).localeCompare(String(b.name),'ru',{numer
 function setSubs(r){SUBS=r;SUBJ=r.map(function(x){return[x.name,x.icon]})}
 function loadSubs(){return rpc('api_subjects',{p_token:token,p_faculty:null,p_course:null}).then(setSubs)}
 function seesSub(x){return(!x.faculties.length||x.faculties.indexOf(FAC[sel.fac])>=0)&&(!x.courses.length||x.courses.indexOf(sel.course)>=0)}
-function go(v){if(view=='quiz'&&Q&&!Q.done){saveQ();var sq=ld('mt_quiz',null);if(sq){sq.live=false;sv('mt_quiz',sq)}}clearInterval(tmr);if(v=='progress')ST=null;view=v;render();window.scrollTo(0,0)}
+function go(v){if(v=='select')selStep=null;if(view=='quiz'&&Q&&!Q.done){saveQ();var sq=ld('mt_quiz',null);if(sq){sq.live=false;sv('mt_quiz',sq)}}clearInterval(tmr);if(v=='progress')ST=null;view=v;render();window.scrollTo(0,0)}
 function nav(){var t=[['home','Главная'],['select','Тесты'],['progress','Мой прогресс']];if(user&&user.is_admin)t.push(['admin','Админ']);
  $('nav').innerHTML=t.map(function(x){return '<button class="'+(view==x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');
  $('usr').innerHTML=user?'<button class="btn" onclick="logout();go(\'home\')">'+esc(user.name)+' · выйти</button>':'<button class="btn pr" onclick="go(\'auth\')">Войти</button>'}
 function logout(){if(token&&sb)sb.rpc('api_logout',{p_token:token}).then(function(){},function(){});token=null;user=null;pSubj=null;ST=null;sv('mt_token',null);sv('mt_user',null)}
-function render(){nav();if(!sb){$('app').innerHTML='<div class="card"><h2>Сайт ещё не подключён к базе данных</h2><p class="mu">Откройте файл <b>config.js</b> и вставьте Project URL и publishable key из Supabase (подробности в README).</p></div>';return}var f={home:vHome,auth:vAuth,select:vSelect,modes:vModes,quiz:vQuiz,result:vResult,progress:vProgress,admin:vAdmin,answers:vAnswers,cards:vCards};f[view]();showResume()}
+function render(){nav();if(!sb){$('app').innerHTML='<div class="card"><h2>Сайт ещё не подключён к базе данных</h2><p class="mu">Откройте файл <b>config.js</b> и вставьте Project URL и publishable key из Supabase (подробности в README).</p></div>';return}var f={home:vHome,auth:vAuth,select:vSelect,modes:vModes,quiz:vQuiz,result:vResult,progress:vProgress,admin:vAdmin,answers:vAnswers,cards:vCards};f[view]();showResume();syncUrl()}
 
 function vHome(){$('app').innerHTML='<h1>Готовься к модулю без хаоса</h1><p class="mu">Тесты по темам, время решения, разбор ошибок и список тем, которые стоит повторить.</p>'+
  '<div class="grid" style="margin:16px 0"><div class="card"><b>1. Выбери тему</b><br><span class="mu">Факультет → курс → язык → предмет → тема</span></div><div class="card"><b>2. Выбери режим</b><br><span class="mu">Тесты, ситуационные или контроль на 25 минут</span></div><div class="card"><b>3. Смотри прогресс</b><br><span class="mu">Какие темы повторить, а какие уже усвоены</span></div></div>'+
@@ -126,15 +126,15 @@ var STEPS=['fac','course','lang','subj','topic'];
 function topic(){return TOP.filter(function(t){return t.id==sel.topic})[0]||{name:'…',tests:0,cases:0}}
 function show(k){if(k=='fac')return FAC[sel.fac];if(k=='course')return sel.course+' курс';if(k=='lang')return sel.lang=='ru'?'Русский':'O‘zbekcha';if(k=='topic')return topic().name;return sel[k]}
 function opt(k,v,t,s){return '<button class="opt" onclick="pick(\''+k+'\',\''+v+'\')"><b>'+esc(t)+'</b>'+(s?'<small>'+s+'</small>':'')+'</button>'}
-function pick(k,v){sel[k]=(k=='fac'||k=='course')?+v:v;if(k=='subj'||k=='lang'){delete sel.topic;TOP=[]}sv('mt_sel',sel);render()}
-function reset(k){var i=STEPS.indexOf(k);STEPS.slice(i).forEach(function(x){delete sel[x]});sv('mt_sel',sel);go('select')}
+function pick(k,v){var nv=(k=='fac'||k=='course')?+v:v,chg=sel[k]!==nv;sel[k]=nv;selStep=null;if(chg){(DEPS[k]||[]).forEach(function(x){delete sel[x]});TOP=[]}sv('mt_sel',sel);render()}
+function reset(k){selStep=null;var i=STEPS.indexOf(k);STEPS.slice(i).forEach(function(x){delete sel[x]});sv('mt_sel',sel);go('select')}
 function loadTopics(then){return rpc('api_topics',{p_token:token,p_subject:sel.subj,p_lang:sel.lang,p_faculty:FAC[sel.fac],p_course:sel.course}).then(function(r){TOP=r.sort(nat);if(then)then()}).catch(function(e){var g=$('tg');if(g)g.innerHTML='<div class="empty">'+esc(e.message)+'</div>'})}
 function drawTopics(){var g=$('tg');if(!g)return;g.innerHTML=TOP.length?'<div class="grid">'+TOP.map(function(t){return opt('topic',t.id,t.name,'Тестов: '+t.tests+' · Ситуаций: '+t.cases)}).join('')+'</div>':'<div class="empty">📚 Темы по предмету «'+esc(sel.subj)+'» скоро появятся</div>'}
 function loadSubj(){return rpc('api_subjects',{p_token:token,p_faculty:FAC[sel.fac],p_course:sel.course}).then(function(r){SELS=r;var g=$('sg');if(g)g.innerHTML=r.length?'<div class="grid">'+r.map(function(x,i){return '<button class="opt" onclick="pickSubj('+i+')"><b>'+esc(x.icon)+' '+esc(x.name)+'</b><small>Тем: '+x.topics+'</small></button>'}).join('')+'</div>':'<div class="empty">Для выбранного факультета и курса предметов пока нет</div>'}).catch(function(e){var g=$('sg');if(g)g.innerHTML='<div class="empty">'+esc(e.message)+'</div>'})}
-function pickSubj(i){sel.subj=SELS[i].name;delete sel.topic;TOP=[];sv('mt_sel',sel);render()}
+function pickSubj(i){var nv=SELS[i].name,chg=sel.subj!==nv;sel.subj=nv;selStep=null;if(chg){delete sel.topic;TOP=[]}sv('mt_sel',sel);render()}
 function vSelect(){
  if(!user)return go('auth');
- var st=STEPS.findIndex(function(k){return sel[k]==null}),done=st<0?5:st,h='';
+ var st=selStep!=null?STEPS.indexOf(selStep):STEPS.findIndex(function(k){return sel[k]==null}),done=st<0?5:st,h='';
  var lab={fac:'Факультет',course:'Курс',lang:'Язык',subj:'Предмет',topic:'Тема'};
  if(st<0)return go('modes');
  h+='<div class="steps">'+STEPS.map(function(k,i){return '<i class="'+(i<done?'d':'')+'"></i>'}).join('')+'</div>';
@@ -288,6 +288,37 @@ function ftOpen(id){var t=AD.list.filter(function(x){return x.id==id})[0];if(!t)
 function ftTog(i,on){var v=FAC[i],a=AD.ft.fac,k=a.indexOf(v);if(on&&k<0)a.push(v);if(!on&&k>=0)a.splice(k,1)}
 function ftSave(){var f=AD.ft;return rpc('api_admin_set_topic_faculties',{p_token:token,p_id:f.id,p_faculties:f.fac}).then(function(){AD.ft=null;AD.list=null;vAdmin()}).catch(function(e){var m=$('ft_m');if(m)m.textContent=e.message})}
 function tOk(t){return sel.fac==null||!t.faculties||!t.faculties.length||t.faculties.indexOf(FAC[sel.fac])>=0}
+/* ===== Адреса страниц: «Назад» и «Вперёд» работают внутри сайта ===== */
+var selStep=null,RT={replace:false},lastRoute='/';
+var STEP_NAMES={fac:'faculty',course:'course',lang:'language',subj:'subject',topic:'topic'},STEP_BY_NAME={faculty:'fac',course:'course',language:'lang',subject:'subj',topic:'topic'};
+var DEPS={fac:['subj','topic'],course:['subj','topic'],lang:['topic'],subj:['topic'],topic:[]};
+function curRoute(){var h=location.hash;return h&&h.length>1?h.slice(1):'/'}
+function routeOf(){
+ if(view=='home')return '/';if(view=='auth')return '/auth';
+ if(view=='select'){var i=selStep!=null?STEPS.indexOf(selStep):STEPS.findIndex(function(k){return sel[k]==null});return i<0?'/tests/modes':'/tests/'+STEP_NAMES[STEPS[i]]}
+ if(view=='modes'||view=='answers'||view=='cards'||view=='quiz'||view=='result')return '/tests/'+view;
+ if(view=='progress')return pSubj?'/progress/subject':'/progress';
+ if(view=='admin')return '/admin'+(AD.tab=='subjects'||AD.tab=='students'?'/'+AD.tab:'')+(AD.tab=='students'&&AD.sel?'/student':'');
+ return '/'}
+function syncUrl(){try{var r=routeOf();if(r!=curRoute()){var rep=RT.replace||(lastRoute=='/tests/quiz'&&r=='/tests/result');history[rep?'replaceState':'pushState'](null,'','#'+r)}lastRoute=r}catch(e){}}
+function leaveQuiz(){if(view=='quiz'&&Q&&!Q.done){saveQ();var sq=ld('mt_quiz',null);if(sq){sq.live=false;sv('mt_quiz',sq)}clearInterval(tmr)}}
+function applyRoute(r){var p=r.split('/').filter(Boolean),a=p[0],b=p[1];selStep=null;
+ if(!a)view='home';
+ else if(a=='auth')view=user?'home':'auth';
+ else if(a=='tests'){
+  if(!user)view='auth';
+  else if(!b)view='select';
+  else if(STEP_BY_NAME[b]){var k=STEP_BY_NAME[b],i=STEPS.indexOf(k);view='select';selStep=k;for(var j=0;j<i;j++)if(sel[STEPS[j]]==null){selStep=null;break}}
+  else if(b=='modes'||b=='answers'||b=='cards')view=b;
+  else if(b=='quiz'){if(pendingQ()){resumeQ();return}view='modes'}
+  else if(b=='result')view=(Q&&Q.done&&Q.rc)?'result':'modes';
+  else view='select'}
+ else if(a=='progress'){view='progress';if(b!='subject')pSubj=null}
+ else if(a=='admin'){view='admin';AD.tab=(b=='subjects'||b=='students')?b:'tests';if(!(AD.tab=='students'&&p[2]=='student'))AD.sel=null;AD.sf=null}
+ else view='home';
+ render()}
+['vAdmin','vProgress'].forEach(function(n){var f=window[n];window[n]=function(){var r=f.apply(this,arguments);syncUrl();return r}});
+window.addEventListener('popstate',function(){RT.replace=true;try{leaveQuiz();clearInterval(tmr);applyRoute(curRoute())}finally{RT.replace=false}window.scrollTo(0,0)});
 /* ===== Вкладка «Ответы» ===== */
 var AN=null;
 function openAns(){rpc('api_answers',{p_token:token,p_topic:+sel.topic,p_lang:sel.lang}).then(function(r){AN={qs:r,tab:'all',full:false};view='answers';render();window.scrollTo(0,0)}).catch(function(e){alert(e.message)})}
@@ -398,7 +429,7 @@ function rnSave(){var r=AD.rn,m=$('rn_m');if(!r.name.trim()){m.textContent='Вв
  return rpc('api_admin_rename_topic',{p_token:token,p_id:r.id,p_name:r.name.trim()}).then(function(){AD.rn=null;AD.list=null;vAdmin()}).catch(function(e){var mm=$('rn_m');if(mm)mm.textContent=e.message})}
 function adminDelQ(id){if(!confirm('Удалить вопрос?'))return;rpc('api_admin_delete_question',{p_token:token,p_id:id}).then(function(){AD.qs=AD.qs.filter(function(q){return q.id!=id});AD.list=null;vAdmin()}).catch(fail)}
 function adminDelT(id){if(!confirm('Удалить тему вместе со всеми вопросами и результатами студентов по ней?'))return;rpc('api_admin_delete_topic',{p_token:token,p_id:id}).then(function(){AD.open=null;AD.list=null;vAdmin()}).catch(fail)}
-(function(){var ps=pendingQ();if(ps&&ps.live)resumeQ();else render()})();
+(function(){RT.replace=true;var ps=pendingQ();if(ps&&ps.live)resumeQ();else applyRoute(curRoute());RT.replace=false;lastRoute=curRoute()})();
 if(token&&sb)rpc('api_me',{p_token:token}).then(function(r){user=r;sv('mt_user',user);nav()}).catch(function(){nav()});
 </script><script src="home.js"></script>
 </body></html>
