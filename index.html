@@ -1,5 +1,17 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8">
+<html lang="ru" class="boot"><head><meta charset="utf-8">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="home.js" as="script">
+<link rel="preload" href="config.js" as="script">
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" as="script">
+<script>
+/* Пока не применено оформление главной (home.js), страница скрыта, чтобы не мигал «простой» вид. Страховка: через 3 с покажем в любом случае. */
+(function(){var h=document.documentElement;try{var t=localStorage.getItem('mt_theme');if(t)h.dataset.theme=t}catch(e){}
+window.__reveal=function(){requestAnimationFrame(function(){h.classList.remove('boot')})};
+setTimeout(function(){h.classList.remove('boot')},3000)})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>МедТест — тесты модуля</title>
 <style>
@@ -71,6 +83,13 @@ pre{white-space:pre-wrap;font-size:13px;background:var(--bg);padding:10px;border
 .fcard.back .fq{font-size:15px;font-weight:500;color:var(--mu)}
 .fcard .fa{font-size:22px;font-weight:700;color:var(--ok)}
 @keyframes pop{from{transform:scale(.97);opacity:.6}to{transform:none;opacity:1}}
+html.boot header,html.boot main{visibility:hidden}
+@media(prefers-color-scheme:dark){html.boot{background:#0B1210}}
+@media(prefers-color-scheme:light){html.boot{background:#F6FAF7}}
+html.boot[data-theme="dark"]{background:#0B1210}
+html.boot[data-theme="light"]{background:#F6FAF7}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+html:not(.boot) header,html:not(.boot) main{animation:fadein .3s ease}
 </style></head><body>
 <header><div class="logo" onclick="go('home')">🩺 МедТест</div><nav id="nav"></nav><span id="usr"></span></header>
 <main id="app"></main>
@@ -431,5 +450,5 @@ function adminDelQ(id){if(!confirm('Удалить вопрос?'))return;rpc('a
 function adminDelT(id){if(!confirm('Удалить тему вместе со всеми вопросами и результатами студентов по ней?'))return;rpc('api_admin_delete_topic',{p_token:token,p_id:id}).then(function(){AD.open=null;AD.list=null;vAdmin()}).catch(fail)}
 (function(){RT.replace=true;var ps=pendingQ();if(ps&&ps.live)resumeQ();else applyRoute(curRoute());RT.replace=false;lastRoute=curRoute()})();
 if(token&&sb)rpc('api_me',{p_token:token}).then(function(r){user=r;sv('mt_user',user);nav()}).catch(function(){nav()});
-</script><script src="home.js"></script>
+</script><script src="home.js" onload="__reveal()" onerror="__reveal()"></script>
 </body></html>
