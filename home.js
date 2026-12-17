@@ -225,3 +225,27 @@ nav();
 
 if(typeof view!=='undefined'&&view==='home')render();
 })();
+
+/* Matching Bento styling for the optional extended home-page module. */
+(function(){
+ var s=document.createElement('style');s.id='mtu-bento-home';s.textContent=`
+ .h{max-width:1180px;margin:0 auto;gap:26px}
+ .h-hero{grid-template-columns:1.05fr .95fr;gap:28px;align-items:stretch;padding:30px;background:var(--card);border:1px solid var(--bd);border-radius:28px;box-shadow:var(--shadow)}
+ .h-hero h1{font-size:clamp(38px,5.6vw,64px);letter-spacing:-.055em;line-height:1.04}
+ .h-hero>div:first-child>p{font-size:17px;line-height:1.65;color:var(--mu)}
+ .h-demo{border:1px solid var(--bd);border-radius:22px;background:var(--bg);box-shadow:none;padding:20px}
+ .h-o{border:1px solid var(--bd);border-radius:13px;background:var(--card);padding:12px 14px;margin-top:8px}
+ .h-o:hover:not(:disabled){border-color:var(--ac);background:var(--ac2)}
+ .h-facts{border:0;background:transparent;gap:10px;overflow:visible}
+ .h-facts div{border:1px solid var(--bd);border-radius:17px;background:var(--card);padding:18px}
+ .h-sec{padding:26px;background:var(--card);border:1px solid var(--bd);border-radius:22px;box-shadow:var(--shadow)}
+ .h-sec h2{font-family:var(--sans);letter-spacing:-.04em}
+ .h-steps{gap:12px}.h-steps li{border:1px solid var(--bd);border-radius:16px;padding:17px;background:var(--bg)}.h-steps li:after{display:none}
+ .h-modes{border:0;background:transparent;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow:visible}
+ .h-m{display:flex;flex-direction:column;align-items:flex-start;gap:10px;border:1px solid var(--bd);border-radius:17px;background:var(--bg);padding:18px}
+ .h-m:first-child{border-top:1px solid var(--bd)}.h-m i{background:var(--ac2)}.h-m em{white-space:normal}
+ .h-pc{border:1px solid var(--bd);border-radius:18px;box-shadow:none}.h-end{background:var(--ac);border-radius:24px}.h-end .btn{border-radius:13px}
+ @media(max-width:820px){.h-hero{grid-template-columns:1fr;padding:22px}.h-facts{grid-template-columns:1fr 1fr}.h-modes{grid-template-columns:1fr}.h-steps{grid-template-columns:1fr 1fr}.h-sec{padding:21px}}
+ @media(max-width:560px){.h{gap:16px}.h-hero{border-radius:22px}.h-facts{grid-template-columns:1fr 1fr}.h-facts div{padding:14px}.h-steps{grid-template-columns:1fr}}
+ `;document.head.appendChild(s);
+})();
