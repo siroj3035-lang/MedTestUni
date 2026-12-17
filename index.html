@@ -265,7 +265,23 @@ main{width:calc(100% - 236px);max-width:1500px;margin:0 0 0 236px;padding:38px c
 	.hr #thm{width:38px;height:38px;background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:10px}
 	.mb{background:var(--card);border:1px solid var(--bd)}.mb i{background:var(--tx)}}
 @media(min-width:761px) and (max-width:980px){header{width:204px;padding:22px 12px}main{width:calc(100% - 204px);margin-left:204px;padding:30px 24px 60px}.brand .wm{font-size:17px}}
-@media(prefers-reduced-motion:reduce){#app>*{animation:none!important}*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+/* Анимации */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animated-in { animation: fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+/* Прогресс-бар */
+.progress-container { margin: 20px 0; }
+.progress-bar-bg { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: var(--ac); width: 0; transition: width 1s ease-out; }
+
+/* Stat-tile улучшение */
+.stat div { transition: transform 0.2s; }
+.stat div:hover { transform: translateY(-2px); }
+.stat b { transition: color 0.3s; }
+
 
 
 /* Landing page: Bento composition */
@@ -506,18 +522,26 @@ function PSC(){var vs=SUBS.filter(function(x){return seesSub(x)||ST.some(functio
  return vs.length?vs.map(function(x){var ts=ST.filter(function(t){return t.subject==x.name&&(t.attempts>0||tOk(t))}),d=ts.filter(function(t){return t.attempts>0}).length;return '<button class="rowopt" onclick="pickPS('+SUBS.indexOf(x)+')"><span class="ro-t">'+esc(x.icon)+' '+esc(x.name)+'</span><span class="ro-d"></span><span class="ro-s">решено тем: '+d+' из '+ts.length+'</span><span class="ro-c" aria-hidden="true">›</span></button>'}).join(''):'<div class="empty">Предметов для вашего факультета и курса пока нет.</div>'}
 function pickPS(i){pSubj=SUBS[i].name;pTab='solved';vProgress()}
 function vProgress(){if(!user)return go('auth');
- if(ST===null){$('app').innerHTML='<p class="mu">Загрузка…</p>';return Promise.all([rpc('api_stats',{p_token:token}),loadSubs()]).then(function(r){ST=r[0].sort(nat);ST.forEach(function(t){t.err=t.tot?Math.round(t.wr/t.tot*100):0});vProgress()}).catch(function(e){$('app').innerHTML='<div class="empty">'+esc(e.message)+'</div>'})}
- var h='';
- if(!pSubj){h+='<h1>Мой прогресс</h1><p class="lead mu">Выберите предмет, чтобы увидеть статистику по темам.</p><div class="toc">'+PSC()+'</div>';return $('app').innerHTML=h}
+ if(ST===null){app.innerHTML='<p class="mu">Загрузка…</p>';return Promise.all([rpc('api_stats',{p_token:token}),loadSubs()]).then(function(r){ST=r[0].sort(nat);ST.forEach(function(t){t.err=t.tot?Math.round(t.wr/t.tot*100):0});vProgress()}).catch(function(e){app.innerHTML='<div class="empty">'+esc(e.message)+'</div>'})}
+ var h='<div class="animated-in">';
+ if(!pSubj){h+='<h1>Мой прогресс</h1><p class="lead mu">Выберите предмет, чтобы увидеть статистику по темам.</p><div class="toc">'+PSC()+'</div>';return app.innerHTML=h+'</div>'}
  var ts=ST.filter(function(t){return t.subject==pSubj&&(t.attempts>0||tOk(t))}),A=ts.filter(function(t){return t.attempts>0}),N=ts.filter(function(t){return!t.attempts}),G=A.filter(function(a){return a.last>=85}),E=A.filter(function(a){return a.wr>0}).sort(function(x,y){return y.err-x.err});
+ 
+ var totalPct = A.length ? Math.round(A.reduce(function(acc, t){ return acc + t.last }, 0) / A.length) : 0;
+
  h+='<button class="back" onclick="pSubj=null;vProgress()">Все предметы</button><h1>'+esc(pSubj)+'</h1>';
+ h+='<div class="card" style="margin-bottom:20px"><h3>Общий прогресс по предмету</h3><div class="progress-container"><div class="progress-bar-bg"><div id="main-progress" class="progress-bar-fill" style="width:0%"></div></div></div><p class="mu" style="margin-top:8px">Средний результат: <b>'+totalPct+'%</b></p></div>';
+ 
  h+='<div class="stat"><div><b>'+A.length+' / '+ts.length+'</b>тем решено</div><div><b>'+G.length+'</b>на отлично</div><div><b>'+A.filter(function(a){return a.last<60}).length+'</b>нужно повторить</div></div>';
  var T=[['solved','Решённые ('+A.length+')'],['errors','Больше всего ошибок'],['great','Отлично ('+G.length+')'],['new','Не начаты ('+N.length+')']];
  h+='<div class="tabs">'+T.map(function(t){return '<button class="'+(pTab==t[0]?'on':'')+'" onclick="pTab=\''+t[0]+'\';vProgress()">'+t[1]+'</button>'}).join('')+'</div>';
  var L=pTab=='solved'?A.slice().sort(function(x,y){return String(y.lastAt).localeCompare(String(x.lastAt))}):pTab=='errors'?E:pTab=='great'?G.slice().sort(function(x,y){return y.last-x.last}):null;
  if(L)h+=L.length?'<p class="mu small">'+(pTab=='errors'?'Темы отсортированы по доле неверных ответов: сверху те, что стоит повторить.':pTab=='great'?'Последний результат 85% и выше.':'Сначала недавно решённые.')+' Отметки на шкале: 60% и 85%.</p>'+L.map(prow).join(''):'<div class="empty">'+(pTab=='great'?'Пока нет тем с результатом 85% и выше.':pTab=='errors'?'Ошибок пока нет.':'Вы ещё не решали темы этого предмета.')+'</div>';
  else h+=N.length?N.map(function(t){return '<div class="prow np"><span class="pr-t">'+esc(t.name)+'</span><span class="mu">Не начата</span></div>'}).join(''):'<div class="empty">'+(ts.length?'Вы начали все темы.':'Темы по этому предмету скоро появятся.')+'</div>';
- $('app').innerHTML=h}
+ app.innerHTML=h+'</div>';
+ setTimeout(function(){var el=document.getElementById("main-progress");if(el)el.style.width=totalPct+"%"},100)}
+
+
 /* ===== Настройка: показывать правильный ответ сразу ===== */
 var INST=ld('mt_instant',false);
 function setInst(v){INST=!!v;sv('mt_instant',INST)}
