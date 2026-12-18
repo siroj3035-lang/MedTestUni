@@ -342,6 +342,28 @@ body.sidebar-collapsed .hr #usr{display:none}
 @media(max-width:760px){#sidebar-toggle{display:none!important}body.sidebar-collapsed header{width:auto;padding:11px 16px;align-items:center}body.sidebar-collapsed main{width:100%;margin:0}body.sidebar-collapsed .brand .wm{display:inline}}
 @media(prefers-reduced-motion:reduce){header{transition:none!important}#sidebar-toggle{transition:none!important}}
 
+
+/* Topic tiles */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;max-width:960px}
+.tgrid>.empty,.tgrid>p{grid-column:1/-1}
+.ttile{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:132px;padding:18px;text-align:left;cursor:pointer;background:var(--card);border:1px solid var(--bd);border-radius:18px;transition:border-color .18s,box-shadow .18s,background .18s}
+.ttile:hover{border-color:var(--mint);box-shadow:var(--shadow)}
+.ttile:active{background:var(--ac2)}
+.tt-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.tt-n{font:700 18px/1.25 var(--sans);letter-spacing:-.025em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tt-c{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--ac2);color:var(--mint);font-size:20px;line-height:1;padding-bottom:2px;transition:background .18s,color .18s}
+.ttile:hover .tt-c{background:var(--ac);color:var(--on)}
+.tt-f{display:flex;flex-wrap:wrap;gap:6px}
+.tt-chip{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--ac2);color:var(--mu);white-space:nowrap}
+.tt-chip.cs{background:var(--wab);color:var(--wa)}
+@media(max-width:560px){
+.tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ttile{min-height:118px;padding:14px;gap:14px;border-radius:16px}
+.tt-n{font-size:16px}
+.tt-c{width:24px;height:24px;font-size:18px;border-radius:8px}
+.tt-chip{font-size:11.5px;padding:3px 8px}
+}
+@media(max-width:340px){.tgrid{grid-template-columns:1fr}}
 </style></head><body>
 <header><button class="brand" onclick="go('home')" aria-label="MedTestUni, на главную"><span class="mark">MTU</span><span class="wm">MedTestUni</span></button><nav id="nav" aria-label="Разделы сайта"></nav><div class="hr"><button id="thm" class="btn icon" aria-label="Сменить тему"></button><span id="usr"></span></div></header>
 <main id="app"></main>
@@ -437,7 +459,8 @@ function cntTxt(t){return pl(t.tests,['тест','теста','тестов'])+(
 function pick(k,v){var nv=(k=='fac'||k=='course')?+v:v,chg=sel[k]!==nv;sel[k]=nv;selStep=null;if(chg){(DEPS[k]||[]).forEach(function(x){delete sel[x]});TOP=[]}sv('mt_sel',sel);render()}
 function reset(k){selStep=null;var i=STEPS.indexOf(k);STEPS.slice(i).forEach(function(x){delete sel[x]});sv('mt_sel',sel);go('select')}
 function loadTopics(then){return rpc('api_topics',{p_token:token,p_subject:sel.subj,p_lang:sel.lang,p_faculty:FAC[sel.fac],p_course:sel.course}).then(function(r){TOP=r.sort(nat);if(then)then()}).catch(function(e){var g=$('tg');if(g)g.innerHTML='<div class="empty">'+esc(e.message)+'</div>'})}
-function drawTopics(){var g=$('tg');if(!g)return;g.innerHTML=TOP.length?TOP.map(function(t){return opt('topic',t.id,t.name,cntTxt(t))}).join(''):'<div class="empty">Тем по предмету «'+esc(sel.subj)+'» пока нет. Они появятся, когда будут добавлены.</div>'}
+function topicTile(t){return '<button class="ttile" onclick="pick(\'topic\',\''+t.id+'\')"><span class="tt-h"><span class="tt-n">'+esc(t.name)+'</span><span class="tt-c" aria-hidden="true">\u203A</span></span><span class="tt-f"><span class="tt-chip">'+pl(t.tests,['тест','теста','тестов'])+'</span>'+(t.cases?'<span class="tt-chip cs">'+pl(t.cases,['ситуация','ситуации','ситуаций'])+'</span>':'')+'</span></button>'}
+function drawTopics(){var g=$('tg');if(!g)return;g.innerHTML=TOP.length?TOP.map(topicTile).join(''):'<div class="empty">Тем по предмету «'+esc(sel.subj)+'» пока нет. Они появятся, когда будут добавлены.</div>'}
 function loadSubj(){return rpc('api_subjects',{p_token:token,p_faculty:FAC[sel.fac],p_course:sel.course}).then(function(r){SELS=r;var g=$('sg');if(g)g.innerHTML=r.length?r.map(function(x,i){return '<button class="rowopt" onclick="pickSubj('+i+')"><span class="ro-t">'+esc(x.icon)+' '+esc(x.name)+'</span><span class="ro-d"></span><span class="ro-s">'+pl(x.topics,['тема','темы','тем'])+'</span><span class="ro-c" aria-hidden="true">›</span></button>'}).join(''):'<div class="empty">Для выбранных факультета и курса предметов пока нет.</div>'}).catch(function(e){var g=$('sg');if(g)g.innerHTML='<div class="empty">'+esc(e.message)+'</div>'})}
 function pickSubj(i){var nv=SELS[i].name,chg=sel.subj!==nv;sel.subj=nv;selStep=null;if(chg){delete sel.topic;TOP=[]}sv('mt_sel',sel);render()}
 function vSelect(){
@@ -452,7 +475,7 @@ function vSelect(){
  if(k=='course')h+='<div class="nums">'+[1,2,3,4,5,6].map(function(x){return '<button class="numopt'+(sel.course===x?' cur':'')+'" onclick="pick(\'course\','+x+')"><b>'+x+'</b><small>курс</small></button>'}).join('')+'</div>';
  if(k=='lang')h+='<div class="toc">'+LANG.map(function(x){return opt('lang',x[0],x[1])}).join('')+'</div>';
  if(k=='subj'){h+='<div id="sg" class="toc"><p class="mu">Загрузка…</p></div>';$('app').innerHTML=h;return loadSubj()}
- if(k=='topic'){h+='<div id="tg" class="toc"><p class="mu">Загрузка…</p></div>';$('app').innerHTML=h;return loadTopics(drawTopics)}
+ if(k=='topic'){h+='<div id="tg" class="tgrid"><p class="mu">Загрузка…</p></div>';$('app').innerHTML=h;return loadTopics(drawTopics)}
  $('app').innerHTML=h}
 var MODES=[['test','Тестовые вопросы','Без лимита времени, время решения показывается'],['case','Ситуационные вопросы','Клинические задачи, без лимита времени'],['control','Контролирующий режим','Тесты и ситуационные вопросы, лимит 25 минут']];
 function mrow(on,t,d,n,lab){return '<button class="mrow"'+(n?'':' disabled')+' onclick="'+on+'"><span class="mr-t">'+t+'</span><span class="mr-d">'+d+'</span><span class="mr-n">'+n+'<small>'+lab+'</small></span></button>'}
