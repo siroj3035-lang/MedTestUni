@@ -523,13 +523,81 @@ function vQuiz(){saveQ();var q=Q.qs[Q.i],n=Q.qs.length,a=Q.ans[Q.i],fl=!!Q.fl[Q.
  q.o.map(function(o,i){return '<button class="opt'+(rv?(i==co?' right':(i==a?' wrongc':'')):(a===i?' sel':''))+'"'+(lk?' disabled':'')+' onclick="pickA('+i+')"><span class="ltr">'+'ABCDEF'[i]+'</span><span class="otx">'+esc(o)+'</span>'+(rv&&i==co?'<span class="mk">'+ico('check')+'</span>':'')+(rv&&i==a&&a!=co?'<span class="mk">'+ico('x')+'</span>':'')+'</button>'}).join('')+'</div>'+
  (rv?(a==co?'<p class="fb ok">Верно</p>':'<p class="fb bad">Неверно. Правильный ответ: '+'ABCDEF'[co]+'</p>'):'')+
  '<div class="qact"><button class="btn" '+(Q.i==0?'disabled':'')+' onclick="goQ(Q.i-1)">Назад</button><button class="btn'+(fl?' flagged':'')+'" onclick="flagQ()">'+(fl?'Снять флажок':'Не уверен')+'</button><button class="btn pr" onclick="nextQ()">'+(Q.i==n-1?'Завершить':'Далее')+'</button></div></div>'+nv+'</div>';tick()}
-function goQ(i){if(i<0||i>=Q.qs.length)return;Q.i=i;vQuiz();window.scrollTo(0,0)}
+function goQ(i){if(i<0||i>=Q.qs.length)return;Q.i=i;updateQuizView();window.scrollTo(0,0)}
 function qcls(i){if(Q.inst&&Q.co&&Q.co[i]!=null&&Q.ans[i]!=null)return Q.ans[i]==Q.co[i]?' ok':' bad';return Q.ans[i]!=null?' dn':''}
+
+/* --- Частичное обновление викторины (без полного innerHTML) --- */
+function updateQuizView(){
+  var q=Q.qs[Q.i], n=Q.qs.length, a=Q.ans[Q.i], fl=!!Q.fl[Q.i],
+      aN=Q.ans.filter(function(x){return x!=null}).length,
+      fN=Q.fl.filter(Boolean).length,
+      lk=!!(Q.inst&&Q.lk&&Q.lk[Q.i]),
+      co=Q.co&&Q.co[Q.i]!=null?Q.co[Q.i]:null,
+      rv=lk&&co!=null;
+  if(lk&&!rv)chk(Q.i);
+
+  // 1. Заголовок вопроса
+  var qtextEl=document.querySelector('.qtext');
+  if(qtextEl) qtextEl.textContent=q.q;
+
+  // 2. Варианты ответов
+  var choicesEl=document.querySelector('.choices');
+  if(choicesEl){
+    choicesEl.innerHTML=q.o.map(function(o,i){
+      var cl='opt'+(rv?(i==co?' right':(i==a?' wrongc':'')):(a===i?' sel':''));
+      var dis=lk?' disabled':'';
+      return '<button class="'+cl+'"'+dis+' onclick="pickA('+i+')"><span class="ltr">'+'ABCDEF'[i]+'</span><span class="otx">'+esc(o)+'</span>'+
+        (rv&&i==co?'<span class="mk">'+ico('check')+'</span>':'')+
+        (rv&&i==a&&a!=co?'<span class="mk">'+ico('x')+'</span>':'')+'</button>';
+    }).join('');
+  }
+
+  // 3. Обратная связь (верно/неверно)
+  var fbEl=document.querySelector('.fb');
+  if(fbEl){
+    if(rv){
+      fbEl.className='fb '+(a==co?'ok':'bad');
+      fbEl.textContent=a==co?'Верно':'Неверно. Правильный ответ: '+'ABCDEF'[co];
+    }else{
+      fbEl.remove();
+    }
+  }else if(rv){
+    // нет элемента, но нужно показать — вставим после .choices
+    var fbHtml=(a==co?'<p class="fb ok">Верно</p>':'<p class="fb bad">Неверно. Правильный ответ: '+'ABCDEF'[co]+'</p>');
+    choicesEl.insertAdjacentHTML('afterend',fbHtml);
+  }
+
+  // 4. Прогресс-бар
+  var barFill=document.querySelector('.bar div');
+  if(barFill) barFill.style.width=(aN/n*100)+'%';
+
+  // 5. Счётчик отвеченных
+  var qofEl=document.querySelector('.qof');
+  if(qofEl) qofEl.textContent='Вопрос '+(Q.i+1)+' из '+n;
+
+  // 6. Навигация вопросов (qg)
+  var qgEl=document.querySelector('.qg');
+  if(qgEl){
+    qgEl.innerHTML=Q.qs.map(function(x,i){
+      return '<button class="qn'+(i==Q.i?' cur':'')+qcls(i)+(Q.fl[i]?' fg':'')+'" onclick="goQ('+i+')" aria-label="Вопрос '+(i+1)+'">'+(i+1)+'</button>';
+    }).join('');
+  }
+
+  // 7. Кнопки действий
+  var qactEl=document.querySelector('.qact');
+  if(qactEl){
+    qactEl.innerHTML='<button class="btn '+(Q.i==0?'disabled':'')+'" '+(Q.i==0?'disabled':'')+' onclick="goQ(Q.i-1)">Назад</button>'+
+      '<button class="btn'+(fl?' flagged':'')+'" onclick="flagQ()">'+(fl?'Снять флажок':'Не уверен')+'</button>'+
+      '<button class="btn pr" onclick="nextQ()">'+(Q.i==n-1?'Завершить':'Далее')+'</button>';
+  }
+
+  // 8. Таймер обновится в tick()
+}
 function chk(idx){var q=Q.qs[idx];Q.pd=Q.pd||{};if(Q.pd[idx])return;Q.pd[idx]=1;
- rpc('api_check',{p_token:token,p_question:q.id}).then(function(r){Q.co=Q.co||[];Q.co[idx]=q.p.indexOf(r.correct);delete Q.pd[idx];if(view=='quiz'&&!Q.done)vQuiz()})
- .catch(function(e){delete Q.pd[idx];if(Q.lk)Q.lk[idx]=false;Q.ans[idx]=null;alert(e.message);if(view=='quiz'&&!Q.done)vQuiz()})}
-function pickA(i){if(Q.inst){Q.lk=Q.lk||[];if(Q.lk[Q.i])return;Q.lk[Q.i]=true}Q.ans[Q.i]=i;vQuiz()}
-function flagQ(){Q.fl[Q.i]=!Q.fl[Q.i];vQuiz()}
+ rpc('api_check',{p_token:token,p_question:q.id}).then(function(r){Q.co=Q.co||[];Q.co[idx]=q.p.indexOf(r.correct);delete Q.pd[idx];if(view=='quiz'&&!Q.done)updateQuizView()})
+ .catch(function(e){delete Q.pd[idx];if(Q.lk)Q.lk[idx]=false;Q.ans[idx]=null;alert(e.message);if(view=='quiz'&&!Q.done)updateQuizView()})}
+function pickA(i){if(Q.inst){Q.lk=Q.lk||[];if(Q.lk[Q.i])return;Q.lk[Q.i]=true}Q.ans[Q.i]=i;updateQuizView()}
+function flagQ(){Q.fl[Q.i]=!Q.fl[Q.i];updateQuizView()}
 function nextFlag(){var n=Q.qs.length;for(var k=1;k<=n;k++){var j=(Q.i+k)%n;if(Q.fl[j])return goQ(j)}}
 function nextQ(){if(Q.i<Q.qs.length-1)goQ(Q.i+1);else tryFinish()}
 function tryFinish(){var u=0,f=0;Q.qs.forEach(function(x,i){if(Q.ans[i]==null)u++;if(Q.fl[i])f++});var m='';if(u)m+='Без ответа: '+u+'. ';if(f)m+='С флажком: '+f+'. ';if(!m||confirm(m+'Завершить тест?'))finish()}
