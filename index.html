@@ -740,7 +740,7 @@ function adminCheck(){var p=parseBank(AD.text),m=$('a_m');if(!AD.text.trim()){AD
  m.className=AD.bad?'err':'ok';m.style.whiteSpace='pre-wrap';m.textContent=AD.msg;return p}
 async function adminSend(){var t=AD.topic.trim();if(!t){AD.bad=true;AD.msg='Введите тему';var m=$('a_m');m.className='err';m.textContent=AD.msg;return}
  var p=adminCheck();if(p.errs.length||!p.qs.length)return;var cr=AD.course?+AD.course:null;var ov=AD.list.filter(function(x){var xc=x.course||null;return x.subject==AD.subj&&x.name==t&&!(sameSet(x.faculties||[],AD.fac)&&xc===cr)&&overlap(x.faculties||[],AD.fac)&&(xc===null||cr===null||xc===cr)});
- if(ov.length&&!confirm('Тема «'+t+'» уже есть и показывается: '+ov.map(function(x){return facLbl(x.faculties||[])}).join('; ')+'. Студенты, которые видят обе темы, получат две одинаковые темы. Продолжить?'))return;var b=$('a_b');b.disabled=true;b.textContent='Загрузка…';
+ if(ov.length&&!confirm('Тема «'+t+'» уже есть и показывается: '+ov.map(function(x){return facLbl(x.faculties||[])+(x.course?', '+x.course+' курс':', все курсы')}).join('; ')+'. Студенты, которые видят обе темы, получат две одинаковые темы. Продолжить?'))return;var b=$('a_b');b.disabled=true;b.textContent='Загрузка…';
  try{await rpc('api_admin_import',{p_token:token,p_data:{subject:AD.subj,topic:t,course:AD.course?+AD.course:null,faculties:AD.fac,lang:AD.lang,replace:AD.replace,questions:p.qs}});
   AD.msg='Добавлено вопросов: '+p.qs.length+' (тема «'+t+'», '+facLbl(AD.fac)+')';AD.bad=false;AD.text='';AD.list=null;vAdmin()}
  catch(e){b.disabled=false;b.textContent='Загрузить в сайт';AD.bad=true;AD.msg=e.message;var m2=$('a_m');m2.className='err';m2.textContent=AD.msg}}
