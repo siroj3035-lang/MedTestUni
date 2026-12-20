@@ -365,6 +365,9 @@ body.sidebar-collapsed .hr #usr{display:none}
 }
 @media(max-width:340px){.tgrid{grid-template-columns:1fr}}
 
+/* Quiz: no re-appear animation on each answer/next */
+#app[data-view=quiz]>*,#app[data-view=result]>*{animation:none!important}
+.opt,.qn{transition:none}
 /* Tiles: subjects, admin, icons */
 .ttile.static{cursor:default;min-height:0;justify-content:flex-start;gap:12px}
 .ttile.static:hover{box-shadow:none;border-color:var(--bd)}
@@ -430,7 +433,7 @@ function nav(){var t=[['home','Главная','home'],['select','Тесты','t
  $('nav').innerHTML=t.map(function(x){var on=view==x[0]||(x[0]=='select'&&inTests);return '<button class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+' onclick="go(\''+x[0]+'\')">'+ico(x[2])+'<span>'+x[1]+'</span></button>'}).join('');
  $('usr').innerHTML=user?'<button class="btn ghost" onclick="logout();go(\'home\')" aria-label="Выйти из аккаунта"><span class="uname">'+esc(user.name)+'</span><span class="out">Выйти</span></button>':'<button class="btn pr" onclick="go(\'auth\')">Войти</button>';themeIcon()}
 function logout(){if(token&&sb)sb.rpc('api_logout',{p_token:token}).then(function(){},function(){});token=null;user=null;pSubj=null;ST=null;sv('mt_token',null);sv('mt_user',null)}
-function render(){nav();if(!sb){$('app').innerHTML='<div class="card"><h2>Сайт ещё не подключён к базе данных</h2><p class="mu">Откройте файл <b>config.js</b> и вставьте Project URL и publishable key из Supabase (подробности в README).</p></div>';return}var f={home:vHome,auth:vAuth,select:vSelect,modes:vModes,quiz:vQuiz,result:vResult,progress:vProgress,admin:vAdmin,answers:vAnswers,cards:vCards};f[view]();showResume();syncUrl()}
+function render(){nav();var ap=$('app');if(ap)ap.dataset.view=view;if(!sb){$('app').innerHTML='<div class="card"><h2>Сайт ещё не подключён к базе данных</h2><p class="mu">Откройте файл <b>config.js</b> и вставьте Project URL и publishable key из Supabase (подробности в README).</p></div>';return}var f={home:vHome,auth:vAuth,select:vSelect,modes:vModes,quiz:vQuiz,result:vResult,progress:vProgress,admin:vAdmin,answers:vAnswers,cards:vCards};f[view]();showResume();syncUrl()}
 
 function vHome(){var li=!!user,first=li?firstName(user.name):'',action=li?"go('select')":"go('auth')",label=li?'Перейти к тестам':'Начать подготовку';
  $('app').innerHTML=`<div class="dash-home">
@@ -526,10 +529,10 @@ function vQuiz(){saveQ();var q=Q.qs[Q.i],n=Q.qs.length,a=Q.ans[Q.i],fl=!!Q.fl[Q.
 function goQ(i){if(i<0||i>=Q.qs.length)return;Q.i=i;vQuiz();window.scrollTo(0,0)}
 function qcls(i){if(Q.inst&&Q.co&&Q.co[i]!=null&&Q.ans[i]!=null)return Q.ans[i]==Q.co[i]?' ok':' bad';return Q.ans[i]!=null?' dn':''}
 function chk(idx){var q=Q.qs[idx];Q.pd=Q.pd||{};if(Q.pd[idx])return;Q.pd[idx]=1;
- rpc('api_check',{p_token:token,p_question:q.id}).then(function(r){Q.co=Q.co||[];Q.co[idx]=q.p.indexOf(r.correct);delete Q.pd[idx];if(view=='quiz'&&!Q.done)vQuiz()})
+ rpc('api_check',{p_token:token,p_question:q.id}).then(function(r){Q.co=Q.co||[];Q.co[idx]=q.p.indexOf(r.correct);delete Q.pd[idx];if(view=='quiz'&&!Q.done){var y=window.scrollY;vQuiz();window.scrollTo(0,y)}})
  .catch(function(e){delete Q.pd[idx];if(Q.lk)Q.lk[idx]=false;Q.ans[idx]=null;alert(e.message);if(view=='quiz'&&!Q.done)vQuiz()})}
-function pickA(i){if(Q.inst){Q.lk=Q.lk||[];if(Q.lk[Q.i])return;Q.lk[Q.i]=true}Q.ans[Q.i]=i;vQuiz()}
-function flagQ(){Q.fl[Q.i]=!Q.fl[Q.i];vQuiz()}
+function pickA(i){if(Q.inst){Q.lk=Q.lk||[];if(Q.lk[Q.i])return;Q.lk[Q.i]=true}Q.ans[Q.i]=i;var y=window.scrollY;vQuiz();window.scrollTo(0,y)}
+function flagQ(){Q.fl[Q.i]=!Q.fl[Q.i];var y=window.scrollY;vQuiz();window.scrollTo(0,y)}
 function nextFlag(){var n=Q.qs.length;for(var k=1;k<=n;k++){var j=(Q.i+k)%n;if(Q.fl[j])return goQ(j)}}
 function nextQ(){if(Q.i<Q.qs.length-1)goQ(Q.i+1);else tryFinish()}
 function tryFinish(){var u=0,f=0;Q.qs.forEach(function(x,i){if(Q.ans[i]==null)u++;if(Q.fl[i])f++});var m='';if(u)m+='Без ответа: '+u+'. ';if(f)m+='С флажком: '+f+'. ';if(!m||confirm(m+'Завершить тест?'))finish()}
