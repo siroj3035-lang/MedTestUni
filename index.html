@@ -518,9 +518,22 @@ var NOSHUF=/(вс[её]|все)\s+(из\s+)?(выше)?перечисленн|в
 function mixQ(x){var p=x.options.map(function(_,i){return i});
  if(!x.options.some(function(o){return NOSHUF.test(o)}))for(var i=p.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=p[i];p[i]=p[j];p[j]=t}
  return{id:x.id,c:x.case,q:x.text,o:p.map(function(i){return x.options[i]}),p:p}}
+async function preloadAnswers(){
+  if(!Q||!Q.inst)return;
+  var q0=Q;
+  try{
+    var r=await rpc('api_answers',{p_token:token,p_topic:+sel.topic,p_lang:sel.lang});
+    var key=function(c,t,o){return JSON.stringify([c||'',t,o.slice().sort()])},map={};
+    r.forEach(function(a){map[key(a.case,a.text,a.options)]=a.options[a.answer]});
+    q0.qs.forEach(function(q,i){
+      var right=map[key(q.c,q.q,q.o)];
+      if(right!==undefined)q0.co[i]=q.o.indexOf(right);
+    });
+  }catch(e){} // если не загрузилось, сработает старая проверка через api_check
+}
 async function start(m){if(pendingQ()&&!confirm('У вас есть незавершённый тест. Начать новый? Прежний будет удалён.'))return;try{var r=await rpc('api_questions',{p_token:token,p_topic:+sel.topic,p_mode:m,p_lang:sel.lang});if(!r.length)return;
  Q={m:m,qs:r.map(mixQ),i:0,tn:topic().name,inst:INST,lk:[],co:[],ans:[],fl:[],t0:Date.now(),act:0,seg:Date.now(),lim:m=='control'?1500:0};
- clearInterval(tmr);view='quiz';render();tmr=setInterval(tick,500)}catch(e){alert(e.message)}}
+ await preloadAnswers();clearInterval(tmr);view='quiz';render();tmr=setInterval(tick,500)}catch(e){alert(e.message)}}
 function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function tick(){if(!Q||Q.done)return;var e=elQ(),el=$('tm');if((Q.sv=(Q.sv||0)+1)%10==0)saveQ();if(!el)return;
  if(Q.lim){var r=Q.lim-e;el.textContent='Осталось '+fmt(r);el.className='timer'+(r<180?' low':'');if(r<=0)finish()}else el.textContent='Время '+fmt(e)}
